@@ -347,39 +347,91 @@ body {
 .toggle-btn.active { background: var(--btn-bg); color: var(--btn-text); }
 
 /* ═══════════════════════════════════════════════════
-   WORD POOL (Token 交互)
+   TOKEN ANALYZER (Token 化 交互)
    ═══════════════════════════════════════════════════ */
-.word-pool { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin: 24px 0; }
-.word-chip {
-  padding: 14px 28px;
-  border-radius: var(--radius-md);
+.token-cards { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-bottom: 20px; }
+.token-card {
   background: var(--card-bg);
   border: 1.5px solid var(--divider);
-  font-size: 22px;
-  font-weight: 600;
+  border-radius: var(--radius-sm);
+  padding: 18px 20px;
   cursor: pointer;
   transition: all .25s;
-  font-family: var(--font);
+  min-width: 110px;
+  text-align: center;
+  user-select: none;
 }
-.word-chip:hover { border-color: var(--accent); transform: translateY(-2px); }
-.word-chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+.token-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.token-card.selected {
+  background: var(--accent-light);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(154,120,255,.15);
+}
+.token-card .token-icon { font-size: 28px; margin-bottom: 6px; }
+.token-card .token-name { font-size: 16px; font-weight: 600; color: var(--text); }
+.token-card .token-desc { font-size: 12px; color: var(--text-gray); margin-top: 2px; }
 
-/* ═══════════════════════════════════════════════════
-   HOOK CARDS
-   ═══════════════════════════════════════════════════ */
-.hook-cards {
-  display: none; gap: 10px; flex-wrap: wrap; justify-content: center;
-  margin-top: 12px;
-}
-.hook-cards.show { display: flex; }
-.hook-card {
+.analysis-box {
+  width: 100%; max-width: 420px;
   background: var(--card-bg);
-  border: 1px solid var(--divider);
+  border: 1.5px dashed var(--divider);
   border-radius: var(--radius-sm);
-  padding: 10px 16px;
-  font-size: 14px;
-  display: flex; align-items: center; gap: 8px;
+  overflow: hidden;
+  transition: border-color .3s;
 }
+.analysis-box.active { border-style: solid; border-color: var(--accent); }
+.analysis-header {
+  background: var(--card-bg);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  padding: 10px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text);
+  display: flex; align-items: center; gap: 8px;
+  border-bottom: 1px solid var(--divider);
+}
+.analysis-header .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-gray); flex-shrink: 0; }
+.analysis-box.active .analysis-header .dot { background: var(--green); animation: dotPulse 1.5s infinite; }
+@keyframes dotPulse { 0%,100% { opacity: 1; } 50% { opacity: .3; } }
+
+.analysis-body {
+  padding: 14px;
+  min-height: 180px;
+  max-height: 320px;
+  overflow-y: auto;
+  font-size: 13px;
+  font-family: "SF Mono", "Menlo", "Consolas", monospace;
+  line-height: 1.7;
+  color: var(--text-gray);
+  transition: color .3s;
+}
+.analysis-body.has-content { color: var(--text); }
+.log-line {
+  padding: 0 0 2px 0;
+  animation: fadeInLine .2s ease;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+@keyframes fadeInLine { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+.log-line.highlight { color: var(--accent); font-weight: 600; }
+
+.portrait-tags {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  margin-top: 12px;
+  padding: 0 14px 14px;
+}
+.tag-item {
+  background: var(--accent-light);
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: var(--radius-md);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: all .4s ease;
+}
+.tag-item.revealed { opacity: 1; transform: translateY(0); }
 
 /* ═══════════════════════════════════════════════════
    RESULT BADGE
@@ -607,29 +659,36 @@ body {
             <div class="des-content">
               <p>首先，它把这句话<strong>拆成最简单的词</strong>。</p>
               <p>每个词都有自己的含义。这和上面那些字，已经完全不同了。</p>
-              <p style="color:var(--text-gray);font-size:var(--small-size);">👆 点击右侧每个词看看</p>
+              <p style="color:var(--text-gray);font-size:var(--small-size);">👆 选择一个 Token 角色，点击「开始分析」</p>
             </div>
           </div>
           <div class="slide-right">
-            <div class="word-pool" id="wordPool">
-              <button class="word-chip" data-word="混子哥" onclick="showTokenHooks(this)">混子哥</button>
-              <button class="word-chip" data-word="最" onclick="showTokenHooks(this)">最</button>
-              <button class="word-chip" data-word="帅" onclick="showTokenHooks(this)">帅</button>
+            <div class="token-cards" id="tokenCards">
+              <div class="token-card" data-token="混子哥" onclick="selectToken(this,'混子哥')">
+                <div class="token-icon">📷</div>
+                <div class="token-name">混子哥</div>
+                <div class="token-desc">命名实体</div>
+              </div>
+              <div class="token-card" data-token="最" onclick="selectToken(this,'最')">
+                <div class="token-icon">📏</div>
+                <div class="token-name">最</div>
+                <div class="token-desc">程度副词</div>
+              </div>
+              <div class="token-card" data-token="帅" onclick="selectToken(this,'帅')">
+                <div class="token-icon">✨</div>
+                <div class="token-name">帅</div>
+                <div class="token-desc">评价形容词</div>
+              </div>
             </div>
-            <div class="hook-cards" id="hooksHunzige">
-              <div class="hook-card">📷 混子哥照片</div>
-              <div class="hook-card">📚 混子哥漫画</div>
-              <div class="hook-card">📄 混子哥的生平简历</div>
-              <div class="hook-card">🎤 混子哥的演讲视频</div>
-            </div>
-            <div class="hook-cards" id="hooksShuai">
-              <div class="hook-card">😎 帅哥路人甲</div>
-              <div class="hook-card">🤪 歪瓜裂枣乙</div>
-              <div class="hook-card">📊 人类颜值评分数据</div>
-            </div>
-            <div class="hook-cards" id="hooksZui">
-              <div class="hook-card">📏 程度副词</div>
-              <div class="hook-card">🔝 最高级标记</div>
+
+            <button class="btn" id="analyzeBtn" onclick="startTokenAnalysis()" disabled style="margin-bottom:20px;">⚡ 开始 Token 化分析</button>
+
+            <div class="analysis-box" id="analysisBox">
+              <div class="analysis-header"><span class="dot"></span><span id="analysisTitle">等待选择 Token...</span></div>
+              <div class="analysis-body" id="analysisBody">
+                <span style="color:var(--text-gray);">&lt; 尚未分析 &gt;</span>
+              </div>
+              <div class="portrait-tags" id="portraitTags"></div>
             </div>
           </div>
         </div>
@@ -742,21 +801,152 @@ function setProgrammer(type, btn) {
   }
 }
 
-// ─── SLIDE 4: TOKEN HOOKS ───
-function showTokenHooks(el) {
-  document.querySelectorAll('#wordPool .word-chip').forEach(w => w.classList.remove('active'));
-  el.classList.add('active');
-
-  document.querySelectorAll('.hook-cards').forEach(c => c.classList.remove('show'));
-
-  const word = el.dataset.word;
-  if (word === '混子哥') {
-    document.getElementById('hooksHunzige').classList.add('show');
-  } else if (word === '帅') {
-    document.getElementById('hooksShuai').classList.add('show');
-  } else if (word === '最') {
-    document.getElementById('hooksZui').classList.add('show');
+// ─── SLIDE 4: TOKEN ANALYZER ───
+const tokenData = {
+  '混子哥': {
+    simulationLogs: [
+      '[步骤1] 检索词表：匹配到 Token ID 84920...',
+      '[步骤2] 位置编码：注入 Sequence Position [0]...',
+      '[步骤3] 注意力权重：检测到与「帅」「特征」等词存在强关联...',
+      '[步骤4] 语义向量：提取 Embedding 维度 768...',
+      '[步骤5] 上下文关联：识别为命名实体，关联知识图谱节点...',
+      '[步骤6] 交叉验证：匹配到 4 个强关联素材 (照片/漫画/简历/视频)...',
+      '[步骤7] 生成画像标签...'
+    ],
+    finalTags: ['[特征] 核心主语', '[权重] 高相关性', '[属性] 专属名词', '[关联] 多媒体素材×4']
+  },
+  '最': {
+    simulationLogs: [
+      '[步骤1] 检索词表：匹配到 Token ID 2145...',
+      '[步骤2] 位置编码：注入 Sequence Position [1]...',
+      '[步骤3] 注意力权重：检测到修饰「帅」的句法角色...',
+      '[步骤4] 语义分析：识别为程度副词，锚定在程度度量空间中...',
+      '[步骤5] 语法依存：依存于形容词「帅」的 AdvMod 语法关系...',
+      '[步骤6] 量化映射：映射到 [0.8, 1.0] 极值区间...',
+      '[步骤7] 生成画像标签...'
+    ],
+    finalTags: ['[特征] 程度修饰', '[权重] 极高置信度', '[属性] 最高级标记', '[依存] AdvMod→帅']
+  },
+  '帅': {
+    simulationLogs: [
+      '[步骤1] 检索词表：匹配到 Token ID 6723...',
+      '[步骤2] 位置编码：注入 Sequence Position [2]...',
+      '[步骤3] 注意力权重：检测到与「混子哥」形成主谓呼应...',
+      '[步骤4] 语义向量：锚定在「颜值评价」语义空间中...',
+      '[步骤5] 交叉验证：启用人脸颜值评分子模型...',
+      '[步骤6] 对比评分：混子哥颜值评分 9.2/10，路人甲 3.1/10...',
+      '[步骤7] 生成画像标签...'
+    ],
+    finalTags: ['[特征] 谓词属性', '[权重] 高置信度', '[属性] 评价形容词', '[评分] 9.2/10']
   }
+};
+
+let selectedToken = null;
+let isAnalyzing = false;
+
+function selectToken(el, tokenName) {
+  if (isAnalyzing) return;
+
+  // Toggle selection
+  const wasSelected = el.classList.contains('selected');
+
+  document.querySelectorAll('#tokenCards .token-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('analyzeBtn').disabled = true;
+  selectedToken = null;
+
+  if (!wasSelected) {
+    el.classList.add('selected');
+    selectedToken = tokenName;
+    document.getElementById('analyzeBtn').disabled = false;
+  }
+
+  // Reset analysis box if deselecting
+  if (!selectedToken) {
+    resetAnalysisBox();
+  }
+}
+
+function resetAnalysisBox() {
+  const box = document.getElementById('analysisBox');
+  box.classList.remove('active');
+  document.getElementById('analysisTitle').textContent = '等待选择 Token...';
+  document.getElementById('analysisBody').innerHTML = '<span style="color:var(--text-gray);">&lt; 尚未分析 &gt;</span>';
+  document.getElementById('portraitTags').innerHTML = '';
+}
+
+function startTokenAnalysis() {
+  if (!selectedToken || isAnalyzing) return;
+
+  const btn = document.getElementById('analyzeBtn');
+  const box = document.getElementById('analysisBox');
+  const title = document.getElementById('analysisTitle');
+  const body = document.getElementById('analysisBody');
+  const tagsContainer = document.getElementById('portraitTags');
+
+  isAnalyzing = true;
+  btn.disabled = true;
+  btn.textContent = '分析中...';
+
+  // Prep box
+  box.classList.add('active');
+  title.textContent = '正在模拟 「' + selectedToken + '」 的向量化与关联分析...';
+  body.innerHTML = '';
+  body.classList.add('has-content');
+  tagsContainer.innerHTML = '';
+
+  const data = tokenData[selectedToken];
+  const logs = data.simulationLogs;
+  let lineIndex = 0;
+  let charIndex = 0;
+  let currentLineEl = null;
+
+  function typeNextChar() {
+    if (lineIndex >= logs.length) {
+      // All lines done — show portrait tags
+      showPortraitTags(data.finalTags);
+      btn.textContent = '✅ 分析完成';
+      btn.style.background = 'var(--text-gray)';
+      isAnalyzing = false;
+      return;
+    }
+
+    const line = logs[lineIndex];
+
+    if (charIndex === 0) {
+      currentLineEl = document.createElement('div');
+      currentLineEl.className = 'log-line';
+      body.appendChild(currentLineEl);
+      body.scrollTop = body.scrollHeight;
+    }
+
+    currentLineEl.textContent += line[charIndex];
+    body.scrollTop = body.scrollHeight;
+    charIndex++;
+
+    if (charIndex >= line.length) {
+      lineIndex++;
+      charIndex = 0;
+      // Small pause between lines
+      setTimeout(typeNextChar, 120);
+    } else {
+      // Typing speed
+      setTimeout(typeNextChar, 25 + Math.random() * 25);
+    }
+  }
+
+  // Start after a brief delay
+  setTimeout(typeNextChar, 300);
+}
+
+function showPortraitTags(tags) {
+  const container = document.getElementById('portraitTags');
+  tags.forEach((tag, i) => {
+    const el = document.createElement('span');
+    el.className = 'tag-item';
+    el.textContent = tag;
+    container.appendChild(el);
+    setTimeout(() => el.classList.add('revealed'), 50 * i);
+  });
 }
 
 // ─── SLIDE 5: COMPARISON ───
